@@ -8,7 +8,7 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase,ref,onValue,set,update,push,remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, setPersistence, browserLocalPersistence, onAuthStateChanged }
+import { getAuth,GoogleAuthProvider,signInWithPopup,signOut,setPersistence,browserLocalPersistence,onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
 const firebaseConfig={
@@ -22,21 +22,12 @@ const firebaseConfig={
   measurementId:"G-F4N2FJP0D9"
 };
 
-const app = initializeApp(firebaseConfig);
-const db  = getDatabase(app);
-const auth = getAuth(app);
+const app=initializeApp(firebaseConfig);
+const db=getDatabase(app);
+const auth=getAuth(app);
 
-window._fb = {
-  db, ref, onValue, set, update, push, remove,
-  write:(p,v)=>set(ref(db,p),v),
-  patch:(p,v)=>update(ref(db,p),v),
-  sub:(p,cb)=>onValue(ref(db,p),s=>cb(s.val())),
-  add:(p,v)=>push(ref(db,p),v),
-  del:(p)=>remove(ref(db,p))
-};
-
-const ALLOWED_DOMAIN = "madaimna.ort.org.il";
-const ADMIN_EMAILS = [
+const ALLOWED_DOMAIN="madaimna.ort.org.il";
+const ADMIN_EMAILS=[
   "miri.kanarik@madaimna.ort.org.il",
   "as3950@madaimna.ort.org.il",
   "lotembra@madaimna.ort.org.il",
@@ -44,137 +35,96 @@ const ADMIN_EMAILS = [
   "maya.barak@madaimna.ort.org.il"
 ];
 
-window._auth = auth;
-window._signOut = ()=>signOut(auth);
-
-window.googleLogin = async function(){
-  const nameInput = document.getElementById('li-name');
-  const n = nameInput ? nameInput.value.trim() : "";
-  if(!n){ showAuthError("אנא הקלידי שם מלא לפני ההתחברות עם גוגל."); return; }
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ hd: ALLOWED_DOMAIN });
-    const result = await signInWithPopup(auth, provider);
-    const email = result.user.email || "";
-    if(!email.endsWith("@"+ALLOWED_DOMAIN)){
-      await signOut(auth);
-      showAuthError("גישה חסומה: יש להתחבר עם מייל ארגוני בלבד.");
-      return;
-    }
-    const isAdmin = ADMIN_EMAILS.includes(email.toLowerCase());
-    window.session = { name: n, email, isAdmin };
-    localStorage.setItem('ort_session', JSON.stringify(window.session));
-    initAppSession();
-  } catch(e) {
-    if(e.code !== "auth/popup-closed-by-user"){
-      showAuthError("שגיאה בהתחברות. אנא נסי שוב.");
-    }
-  }
+window._fb={
+  db,ref,onValue,set,update,push,remove,
+  write:(p,v)=>set(ref(db,p),v),
+  patch:(p,v)=>update(ref(db,p),v),
+  sub:(p,cb)=>onValue(ref(db,p),s=>cb(s.val())),
+  add:(p,v)=>push(ref(db,p),v),
+  del:(p)=>remove(ref(db,p))
 };
 
-window.onNameInput = function(){
-  const v = document.getElementById('li-name').value.trim();
-  document.getElementById('google-btn').disabled = !v;
-};
-
-setPersistence(auth, browserLocalPersistence).then(()=>{
-  onAuthStateChanged(auth, user=>{
-    if(user){
-      const email = user.email || "";
-      if(!email.endsWith("@"+ALLOWED_DOMAIN)){
-        signOut(auth);
-        showAuthError("גישה לא מורשית. יש להיכנס עם מייל ארגוני בלבד.");
-        return;
-      }
-      // Restore typed name from localStorage if session exists
-      const saved = localStorage.getItem('ort_session');
-      if(saved){
-        const s = JSON.parse(saved);
-        if(s.email === email){
-          window.session = s;
-          initAppSession();
-          return;
-        }
-      }
-      // If no saved session (e.g. page reload after Google popup)
-      // show login again so user types name
-      showAuthError("אנא הקלידי את שמך ולחצי על כפתור גוגל.");
-      signOut(auth);
-    }
-  });
-});
-
-window._fbReady = true;
+window._fbReady=true;
 document.dispatchEvent(new Event("fbReady"));
 
-// Wire up name input → enable/disable google button
-setTimeout(()=>{
-  const nameEl = document.getElementById('li-name');
-  const btnEl  = document.getElementById('google-btn');
-  if(nameEl && btnEl){
-    nameEl.addEventListener('input', ()=>{
-      btnEl.style.opacity = nameEl.value.trim() ? '1' : '0.45';
-    });
-  }
-}, 300);
-
-window.googleLogin = async function(){
-  const nameInput = document.getElementById('li-name');
-  const n = nameInput ? nameInput.value.trim() : "";
+// Google login — exposed to window so HTML onclick can reach it
+window.googleLogin=async function(){
+  const nameEl=document.getElementById('li-name');
+  const errEl=document.getElementById('li-err');
+  const n=nameEl?nameEl.value.trim():"";
   if(!n){
-    showAuthError("אנא הקלידי שם מלא לפני ההתחברות עם גוגל.");
+    errEl.style.display='block';
+    errEl.innerText='אנא הקלידי שם מלא לפני ההתחברות עם גוגל.';
     return;
   }
-  try {
-    const provider = new GoogleAuthProvider();
-    provider.setCustomParameters({ hd: ALLOWED_DOMAIN });
-    const result = await signInWithPopup(auth, provider);
-    const email = result.user.email || "";
+  errEl.style.display='none';
+  try{
+    await setPersistence(auth,browserLocalPersistence);
+    const provider=new GoogleAuthProvider();
+    provider.setCustomParameters({hd:ALLOWED_DOMAIN});
+    const result=await signInWithPopup(auth,provider);
+    const email=(result.user.email||"").toLowerCase();
     if(!email.endsWith("@"+ALLOWED_DOMAIN)){
       await signOut(auth);
-      showAuthError("גישה חסומה: יש להתחבר עם מייל ארגוני בלבד.");
+      errEl.style.display='block';
+      errEl.innerText='גישה חסומה: יש להתחבר עם מייל ארגוני בלבד.';
       return;
     }
-    const isAdmin = ADMIN_EMAILS.includes(email.toLowerCase());
-    window.session = { name: n, email, isAdmin };
-    localStorage.setItem('ort_session', JSON.stringify(window.session));
+    const isAdmin=ADMIN_EMAILS.includes(email);
+    window.session={name:n,email,isAdmin};
+    localStorage.setItem('ort_session',JSON.stringify(window.session));
     initAppSession();
-  } catch(e) {
-    if(e.code !== "auth/popup-closed-by-user"){
-      showAuthError("שגיאה בהתחברות. אנא נסי שוב.");
+  }catch(e){
+    if(e.code!=="auth/popup-closed-by-user"){
+      errEl.style.display='block';
+      errEl.innerText='שגיאה בהתחברות. אנא נסי שוב.';
     }
   }
 };
+
+// Restore session on page load
+onAuthStateChanged(auth,user=>{
+  if(user&&!window.session){
+    const saved=localStorage.getItem('ort_session');
+    if(saved){
+      const s=JSON.parse(saved);
+      if(s.email&&s.email===user.email.toLowerCase()){
+        window.session=s;
+        initAppSession();
+      }
+    }
+  }
+});
 </script>
 <style>
 :root{
-  --bg:linear-gradient(135deg,#0f1123 0%,#151932 40%,#1e1435 100%);
-  --card-bg:rgba(26,30,58,0.65);
-  --card-border:rgba(255,255,255,0.06);
-  --text:#ffffff;
-  --muted:#a0aec0;
-  --dim:rgba(255,255,255,0.35);
-  --primary:linear-gradient(135deg,#6366f1 0%,#a855f7 100%);
-  --danger:linear-gradient(135deg,#ef4444 0%,#f43f5e 100%);
-  --success:linear-gradient(135deg,#10b981 0%,#059669 100%);
-  --topbar:rgba(15,17,35,0.8);
-  --nav:rgba(21,25,50,0.92);
-  --inp-bg:rgba(15,17,35,0.6);
-  --inp-border:rgba(255,255,255,0.1);
-  --inp-color:#ffffff;
+--bg:linear-gradient(135deg,#0f1123 0%,#151932 40%,#1e1435 100%);
+--card-bg:rgba(26,30,58,0.65);
+--card-border:rgba(255,255,255,0.06);
+--text:#ffffff;
+--muted:#a0aec0;
+--dim:rgba(255,255,255,0.35);
+--primary:linear-gradient(135deg,#6366f1 0%,#a855f7 100%);
+--danger:linear-gradient(135deg,#ef4444 0%,#f43f5e 100%);
+--success:linear-gradient(135deg,#10b981 0%,#059669 100%);
+--topbar:rgba(15,17,35,0.8);
+--nav:rgba(21,25,50,0.92);
+--inp-bg:rgba(15,17,35,0.6);
+--inp-border:rgba(255,255,255,0.1);
+--inp-color:#ffffff;
 }
 body.light{
-  --bg:linear-gradient(145deg,#dce8ff 0%,#eef3ff 45%,#f3e8ff 100%);
-  --card-bg:#ffffff;
-  --card-border:rgba(0,0,0,0.08);
-  --text:#1a202c;
-  --muted:#4a5568;
-  --dim:rgba(0,0,0,0.4);
-  --topbar:rgba(220,232,255,0.85);
-  --nav:rgba(238,243,255,0.94);
-  --inp-bg:#ffffff;
-  --inp-border:rgba(0,0,0,0.12);
-  --inp-color:#1a202c;
+--bg:linear-gradient(145deg,#dce8ff 0%,#eef3ff 45%,#f3e8ff 100%);
+--card-bg:#ffffff;
+--card-border:rgba(0,0,0,0.08);
+--text:#1a202c;
+--muted:#4a5568;
+--dim:rgba(0,0,0,0.4);
+--topbar:rgba(220,232,255,0.85);
+--nav:rgba(238,243,255,0.94);
+--inp-bg:#ffffff;
+--inp-border:rgba(0,0,0,0.12);
+--inp-color:#1a202c;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:'Assistant',sans-serif}
 body{margin:0;background:var(--bg);color:var(--text);direction:rtl;text-align:right;min-height:100vh;overflow-x:hidden;transition:background 0.3s,color 0.3s}
@@ -185,7 +135,9 @@ body{margin:0;background:var(--bg);color:var(--text);direction:rtl;text-align:ri
 .lbl{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:0 4px 6px}
 .btn{background:var(--primary);color:#fff;border:none;border-radius:14px;padding:14px;font-size:15px;font-weight:800;cursor:pointer;transition:all 0.2s;display:flex;align-items:center;justify-content:center;gap:8px}
 .btn:active{transform:scale(0.98);opacity:0.9}
-.btn:disabled{opacity:0.45;cursor:not-allowed}
+.google-btn{width:100%;background:#ffffff;color:#3c4043;border:1px solid #dadce0;border-radius:14px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:10px;transition:all 0.2s;box-shadow:0 2px 8px rgba(0,0,0,0.12)}
+.google-btn:hover{background:#f8f9fa;box-shadow:0 4px 14px rgba(0,0,0,0.15)}
+.google-btn:active{transform:scale(0.98)}
 .dev-credit{text-align:center;font-size:11px;color:var(--dim);margin-bottom:12px;font-weight:600;letter-spacing:0.5px}
 #main-app{display:none;padding-top:70px;padding-bottom:90px}
 #topbar{position:fixed;top:0;left:0;right:0;height:64px;background:var(--topbar);backdrop-filter:blur(15px);-webkit-backdrop-filter:blur(15px);display:flex;align-items:center;justify-content:space-between;padding:0 16px;box-shadow:0 4px 20px rgba(0,0,0,0.1);z-index:999;border-bottom:1px solid var(--card-border)}
@@ -221,152 +173,137 @@ body.light .duty-table td.mc{background:rgba(236,72,153,0.12);color:#db2777}
 #modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:99999;justify-content:center;align-items:center;padding:20px}
 #modal-card{width:100%;max-width:360px;animation:modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1)}
 #toast{display:none;position:fixed;top:24px;left:50%;transform:translateX(-50%);background:rgba(21,25,50,0.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #6366f1;border-radius:40px;padding:10px 22px;font-size:13px;font-weight:800;box-shadow:0 10px 25px rgba(0,0,0,0.3);z-index:999999;animation:toastIn 0.3s ease,toastOut 0.3s ease 2.7s forwards;white-space:nowrap}
-/* Google button */
-.google-btn{
-  width:100%;background:#ffffff;color:#3c4043;border:1px solid #dadce0;
-  border-radius:14px;padding:13px;font-size:15px;font-weight:800;cursor:pointer;
-  display:flex;align-items:center;justify-content:center;gap:10px;
-  transition:all 0.2s;box-shadow:0 2px 8px rgba(0,0,0,0.12)
-}
-.google-btn:hover:not(:disabled){background:#f8f9fa;box-shadow:0 4px 14px rgba(0,0,0,0.15)}
-.google-btn:active:not(:disabled){transform:scale(0.98)}
-.google-btn:disabled{opacity:0.4;cursor:not-allowed}
-.google-btn svg{flex-shrink:0}
-.org-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:10px;font-weight:600}
+.sub-badge{display:inline-block;background:rgba(251,191,36,0.18);color:#f59e0b;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:900;margin-top:3px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 @keyframes modalIn{from{opacity:0;transform:scale(0.9) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
 @keyframes toastIn{from{opacity:0;top:10px}to{opacity:1;top:24px}}
 @keyframes toastOut{from{opacity:1;top:24px}to{opacity:0;top:10px}}
 ::-webkit-scrollbar{width:0;height:0}
-/* replacement badge */
-.sub-badge{display:inline-block;background:rgba(251,191,36,0.18);color:#f59e0b;border-radius:8px;padding:1px 6px;font-size:11px;font-weight:900;margin-right:4px}
 </style>
 </head>
 <body>
 <div id="toast"></div>
 <div id="modal-overlay" onclick="closeModal(event)">
-  <div id="modal-card" class="glass" onclick="event.stopPropagation()">
-    <div id="modal-body"></div>
-  </div>
+<div id="modal-card" class="glass" onclick="event.stopPropagation()">
+<div id="modal-body"></div>
+</div>
 </div>
 
-<!-- LOGIN SCREEN -->
+<!-- מסך כניסה -->
 <div id="login-screen">
-  <div style="width:100%;max-width:400px;animation:fadeUp .5s ease">
-    <div class="dev-credit">💻 פיתוח – לטם מחוליה</div>
-    <div style="text-align:center;margin-bottom:24px">
-      <div style="width:70px;height:70px;background:#fff;border-radius:20px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;padding:12px;box-shadow:0 16px 48px rgba(0,0,0,0.15)">
-        <img src="https://upload.wikimedia.org/wikipedia/he/thumb/4/4f/ORT_Israel_logo.svg/320px-ORT_Israel_logo.svg.png" style="max-width:100%;max-height:100%;object-fit:contain"/>
-      </div>
-      <h1 style="font-size:22px;font-weight:900;margin:0 0 4px;line-height:1.3">חט"ב אורט מדעים ואומנויות נהריה</h1>
-      <div style="font-size:13px;color:#6366f1;font-weight:700">אנחנו רואים אותך 💙</div>
-    </div>
-    <div class="glass" style="padding:24px">
-      <div id="ls-init">
-        <div style="font-size:17px;font-weight:900;margin-bottom:16px;text-align:center">👋 שלום! מי את/ה?</div>
-        <div style="margin-bottom:16px">
-          <label class="lbl">שם מלא</label>
-          <input id="li-name" class="inp" placeholder="הקלידי את שמך המלא..."/>
-        </div>
-        <button id="google-btn" class="google-btn" onclick="googleLogin()">
-          <svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.08 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-3.59-13.46-8.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/><path fill="none" d="M0 0h48v48H0z"/></svg>
-          כניסה עם גוגל
-        </button>
-        <div class="org-hint">הכניסה עם מייל ארגוני בלבד</div>
-        <div id="li-err" style="display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:12px;font-size:13px;color:#ef4444;margin-top:14px;text-align:center;font-weight:700"></div>
-      </div>
-    </div>
-  </div>
+<div style="width:100%;max-width:400px;animation:fadeUp .5s ease">
+<div class="dev-credit">💻 פיתוח – לטם מחוליה</div>
+<div style="text-align:center;margin-bottom:24px">
+<div style="width:70px;height:70px;background:#fff;border-radius:20px;margin:0 auto 14px;display:flex;align-items:center;justify-content:center;padding:12px;box-shadow:0 16px 48px rgba(0,0,0,0.15)">
+<img src="https://upload.wikimedia.org/wikipedia/he/thumb/4/4f/ORT_Israel_logo.svg/320px-ORT_Israel_logo.svg.png" style="max-width:100%;max-height:100%;object-fit:contain"/>
+</div>
+<h1 style="font-size:20px;font-weight:900;margin:0 0 4px;line-height:1.3">חט"ב אורט מדעים ואומנויות נהריה</h1>
+<div style="font-size:13px;color:#6366f1;font-weight:700">אנחנו רואים אותך 💙</div>
+</div>
+<div class="glass" style="padding:24px">
+<div style="font-size:17px;font-weight:900;margin-bottom:16px;text-align:center">👋 שלום! מי את/ה?</div>
+<div style="margin-bottom:16px">
+<label class="lbl">שם מלא</label>
+<input id="li-name" class="inp" placeholder="הקלידי את שמך המלא..."/>
+</div>
+<button class="google-btn" onclick="googleLogin()">
+<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.08 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"/><path fill="#FBBC05" d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-3.59-13.46-8.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+כניסה עם גוגל
+</button>
+<div style="text-align:center;font-size:12px;color:var(--muted);margin-top:10px;font-weight:600">הכניסה עם מייל ארגוני בלבד</div>
+<div id="li-err" style="display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);border-radius:12px;padding:12px;font-size:13px;color:#ef4444;margin-top:14px;text-align:center;font-weight:700"></div>
+</div>
+</div>
 </div>
 
-<!-- MAIN APP -->
+<!-- האפליקציה הראשית -->
 <div id="main-app">
-  <div id="topbar">
-    <div style="display:flex;align-items:center;gap:10px;max-width:70%">
-      <div style="width:32px;height:32px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 4px 12px rgba(99,102,241,0.3)">🏫</div>
-      <div id="topbar-title" style="font-size:14px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">חט"ב אורט מדעים ואומנויות נהריה</div>
-    </div>
-    <button onclick="toggleTheme()" style="background:none;border:none;font-size:18px;cursor:pointer;padding:6px;color:var(--text)">🌙</button>
-  </div>
+<div id="topbar">
+<div style="display:flex;align-items:center;gap:10px;max-width:75%">
+<div style="width:32px;height:32px;background:var(--primary);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:14px;box-shadow:0 4px 12px rgba(99,102,241,0.3);flex-shrink:0">🏫</div>
+<div id="topbar-title" style="font-size:13px;font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">חט"ב אורט מדעים ואומנויות נהריה</div>
+</div>
+<button onclick="toggleTheme()" style="background:none;border:none;font-size:18px;cursor:pointer;padding:6px;color:var(--text)">🌙</button>
+</div>
 
-  <!-- DASH -->
-  <div id="page-dash" class="page">
-    <div class="page-title"><span>🏠</span> מסך הבית</div>
-    <div class="p-subtitle" id="dash-welcome">יום נעים!</div>
-    <div class="glass" style="padding:16px;background:linear-gradient(135deg,rgba(99,102,241,0.12) 0%,rgba(168,85,247,0.04) 100%)">
-      <div style="font-size:15px;font-weight:900;margin-bottom:4px">📢 הודעת המערכת</div>
-      <p id="dash-announcement" style="margin:0;font-size:13px;color:var(--muted);line-height:1.5"></p>
-    </div>
-    <div class="grid-2">
-      <div class="glass stat-card"><div class="stat-val" id="st-users">0</div><div class="stat-lbl">אנשי צוות</div></div>
-      <div class="glass stat-card"><div class="stat-val" id="st-maint" style="color:#ef4444">0</div><div class="stat-lbl">תקלות פתוחות</div></div>
-    </div>
-    <div style="font-size:14px;font-weight:800;margin:16px 4px 8px">📋 התורנויות שלך השבוע:</div>
-    <div id="dash-my-duties"></div>
-  </div>
+<!-- דשבורד -->
+<div id="page-dash" class="page">
+<div class="page-title"><span>🏠</span> מסך הבית</div>
+<div class="p-subtitle" id="dash-welcome">יום נעים!</div>
+<div class="glass" style="padding:16px;background:linear-gradient(135deg,rgba(99,102,241,0.12) 0%,rgba(168,85,247,0.04) 100%)">
+<div style="font-size:15px;font-weight:900;margin-bottom:4px">📢 הודעת המערכת</div>
+<p id="dash-announcement" style="margin:0;font-size:13px;color:var(--muted);line-height:1.5"></p>
+</div>
+<div class="grid-2">
+<div class="glass stat-card"><div class="stat-val" id="st-users">0</div><div class="stat-lbl">אנשי צוות</div></div>
+<div class="glass stat-card"><div class="stat-val" id="st-maint" style="color:#ef4444">0</div><div class="stat-lbl">תקלות פתוחות</div></div>
+</div>
+<div style="font-size:14px;font-weight:800;margin:16px 4px 8px">📋 התורנויות שלך השבוע:</div>
+<div id="dash-my-duties"></div>
+</div>
 
-  <!-- DUTY -->
-  <div id="page-duty" class="page">
-    <div class="page-title"><span>📋</span> לוח תורנויות</div>
-    <div class="p-subtitle">שיבוצי תורנויות הפסקה שבועיים</div>
-    <div id="duty-tables-container"></div>
-  </div>
+<!-- תורנויות -->
+<div id="page-duty" class="page">
+<div class="page-title"><span>📋</span> לוח תורנויות</div>
+<div class="p-subtitle">שיבוצי תורנויות הפסקה שבועיים</div>
+<div id="duty-tables-container"></div>
+</div>
 
-  <!-- MAINT -->
-  <div id="page-maint" class="page">
-    <div class="page-title"><span>🔧</span> דיווח תחזוקה</div>
-    <div class="p-subtitle">דיווח ומעקב אחר תקלות בביה"ס</div>
-    <div class="glass">
-      <div style="font-size:15px;font-weight:900;margin-bottom:12px">🛠️ דיווח על תקלה חדשה</div>
-      <div style="margin-bottom:12px"><label class="lbl">תיאור התקלה</label><input id="mn-desc" class="inp" placeholder="מה התקלה?"/></div>
-      <div class="grid-2" style="margin-bottom:14px">
-        <div><label class="lbl">מיקום / חדר</label><input id="mn-loc" class="inp" placeholder="איפה זה?"/></div>
-        <div><label class="lbl">רמת דחיפות</label><select id="mn-urg" class="inp" style="padding:13px"><option value="רגילה">רגילה</option><option value="דחופה ⚠️">דחופה</option><option value="קריטית 🚨">קריטית</option></select></div>
-      </div>
-      <button class="btn" onclick="submitMaintenance()" style="width:100%">שליחת דיווח מהירה ✓</button>
-    </div>
-    <div style="font-size:14px;font-weight:800;margin:16px 4px 10px">⏳ תקלות בטיפול ומעקב</div>
-    <div id="maint-list"></div>
-  </div>
+<!-- תחזוקה -->
+<div id="page-maint" class="page">
+<div class="page-title"><span>🔧</span> דיווח תחזוקה</div>
+<div class="p-subtitle">דיווח ומעקב אחר תקלות בביה"ס</div>
+<div class="glass">
+<div style="font-size:15px;font-weight:900;margin-bottom:12px">🛠️ דיווח על תקלה חדשה</div>
+<div style="margin-bottom:12px"><label class="lbl">תיאור התקלה</label><input id="mn-desc" class="inp" placeholder="מה התקלה?"/></div>
+<div class="grid-2" style="margin-bottom:14px">
+<div><label class="lbl">מיקום / חדר</label><input id="mn-loc" class="inp" placeholder="איפה זה?"/></div>
+<div><label class="lbl">רמת דחיפות</label><select id="mn-urg" class="inp" style="padding:13px"><option value="רגילה">רגילה</option><option value="דחופה ⚠️">דחופה</option><option value="קריטית 🚨">קריטית</option></select></div>
+</div>
+<button class="btn" onclick="submitMaintenance()" style="width:100%">שליחת דיווח מהירה ✓</button>
+</div>
+<div style="font-size:14px;font-weight:800;margin:16px 4px 10px">⏳ תקלות בטיפול ומעקב</div>
+<div id="maint-list"></div>
+</div>
 
-  <!-- LOVE -->
-  <div id="page-love" class="page">
-    <div class="page-title"><span>💖</span> קיר פירגונים</div>
-    <div class="p-subtitle">שולחים מילה טובה לחברים לצוות</div>
-    <div class="glass">
-      <div style="font-size:15px;font-weight:900;margin-bottom:12px">💌 כתיבת פירגון חדש</div>
-      <div style="margin-bottom:12px"><label class="lbl">לכבוד מי הפירגון?</label><input id="lv-to" class="inp" placeholder="שם העמית/ה..."/></div>
-      <div style="margin-bottom:14px"><label class="lbl">מה תרצי לכתוב?</label><textarea id="lv-msg" class="inp" rows="3" placeholder="מילה טובה..."></textarea></div>
-      <button class="btn" onclick="submitLove()" style="width:100%;background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%)">שליחת פירגון חם 💖</button>
-    </div>
-    <div style="font-size:14px;font-weight:800;margin:16px 4px 10px">✨ קיר התודה של החט"ב</div>
-    <div id="love-list"></div>
-  </div>
+<!-- פירגונים -->
+<div id="page-love" class="page">
+<div class="page-title"><span>💖</span> קיר פירגונים</div>
+<div class="p-subtitle">שולחים מילה טובה לחברים לצוות</div>
+<div class="glass">
+<div style="font-size:15px;font-weight:900;margin-bottom:12px">💌 כתיבת פירגון חדש</div>
+<div style="margin-bottom:12px"><label class="lbl">לכבוד מי הפירגון?</label><input id="lv-to" class="inp" placeholder="שם העמית/ה..."/></div>
+<div style="margin-bottom:14px"><label class="lbl">מה תרצי לכתוב?</label><textarea id="lv-msg" class="inp" rows="3" placeholder="מילה טובה..."></textarea></div>
+<button class="btn" onclick="submitLove()" style="width:100%;background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%)">שליחת פירגון חם 💖</button>
+</div>
+<div style="font-size:14px;font-weight:800;margin:16px 4px 10px">✨ קיר התודה של החט"ב</div>
+<div id="love-list"></div>
+</div>
 
-  <!-- ADMIN -->
-  <div id="page-admin" class="page">
-    <div class="page-title"><span>⚙️</span> ניהול מערכת</div>
-    <div class="p-subtitle">הגדרות מתקדמות ולוחות זמנים</div>
-    <div class="glass">
-      <div style="font-size:15px;font-weight:900;margin-bottom:12px">📢 עדכון הודעת המערכת</div>
-      <div style="margin-bottom:12px"><input id="ad-ann" class="inp" placeholder="הקלידי הודעה חדשה למסך הבית..."/></div>
-      <button class="btn" onclick="saveAnnouncement()" style="width:100%;padding:12px 0">עדכון הודעה ✓</button>
-    </div>
-    <div class="glass" style="padding:16px">
-      <div style="font-size:14px;font-weight:800;margin-bottom:10px;color:#ef4444">⚠️ אזור מנהלים מוגן</div>
-      <p style="margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.4">עריכת לוח התורנויות מתבצעת ישירות מטאב "לוח תורנויות" על ידי לחיצה על התאים בטבלה.</p>
-      <button class="btn" onclick="logout()" style="width:100%;background:var(--danger)">🚪 התנתקות מהמערכת</button>
-    </div>
-  </div>
+<!-- ניהול -->
+<div id="page-admin" class="page">
+<div class="page-title"><span>⚙️</span> ניהול מערכת</div>
+<div class="p-subtitle">הגדרות מתקדמות ולוחות זמנים</div>
+<div class="glass">
+<div style="font-size:15px;font-weight:900;margin-bottom:12px">📢 עדכון הודעת המערכת</div>
+<div style="margin-bottom:12px"><input id="ad-ann" class="inp" placeholder="הקלידי הודעה חדשה למסך הבית..."/></div>
+<button class="btn" onclick="saveAnnouncement()" style="width:100%;padding:12px 0">עדכון הודעה ✓</button>
+</div>
+<div class="glass" style="padding:16px">
+<div style="font-size:14px;font-weight:800;margin-bottom:10px;color:#ef4444">⚠️ אזור מנהלים מוגן</div>
+<p style="margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.4">עריכת לוח התורנויות מתבצעת ישירות מטאב "לוח תורנויות" על ידי לחיצה על התאים בטבלה.</p>
+<button class="btn" onclick="logout()" style="width:100%;background:var(--danger)">🚪 התנתקות מהמערכת</button>
+</div>
+</div>
 
-  <div id="bottomnav">
-    <button class="nb active" onclick="navTo('dash')"><span>🏠</span>בית</button>
-    <button class="nb" onclick="navTo('duty')"><span>📋</span>תורנות</button>
-    <button class="nb" onclick="navTo('maint')"><span>🔧</span>תחזוקה</button>
-    <button class="nb" onclick="navTo('love')"><span>💖</span>פירגון</button>
-    <button class="nb" id="admin-nav-btn" onclick="navTo('admin')" style="display:none"><span>⚙️</span>ניהול</button>
-  </div>
+<div id="bottomnav">
+<button class="nb active" onclick="navTo('dash')"><span>🏠</span>בית</button>
+<button class="nb" onclick="navTo('duty')"><span>📋</span>תורנות</button>
+<button class="nb" onclick="navTo('maint')"><span>🔧</span>תחזוקה</button>
+<button class="nb" onclick="navTo('love')"><span>💖</span>פירגון</button>
+<button class="nb" id="admin-nav-btn" onclick="navTo('admin')" style="display:none"><span>⚙️</span>ניהול</button>
+</div>
 </div>
 
 <script>
@@ -380,92 +317,72 @@ const SCHEDULE={
   stations:["שער כניסה ראשי","חצר קדמית","חצר אחורית ומגרש","מסדרון שכבת ז'","מסדרון שכבת ח'","מסדרון שכבת ט'","קפיטריה ורחבת מדעים"]
 };
 
-let tc = new Date().getDay();
-let rawDutyData = {};
-let rawSubData = {};  // substitutions from Firebase: { "bk_si_di": "שם מחליפה" }
-
-function showAuthError(msg){
-  const err = document.getElementById('li-err');
-  err.innerText = msg;
-  err.style.display = 'block';
-}
+let tc=new Date().getDay();
+let rawDutyData={};
+let rawSubData={};
 
 function toggleTheme(){
   document.body.classList.toggle('light');
-  document.querySelector('#topbar button').innerText =
-    document.body.classList.contains('light') ? '🌙' : '☀️';
+  document.querySelector('#topbar button').innerText=document.body.classList.contains('light')?'🌙':'☀️';
 }
-
 function showToast(m){
-  const t = document.getElementById('toast');
-  t.innerText = m;
-  t.style.display = 'block';
-  setTimeout(()=>{ t.style.display='none'; }, 3000);
+  const t=document.getElementById('toast');t.innerText=m;t.style.display='block';
+  setTimeout(()=>{t.style.display='none'},3000);
 }
-
 function openModal(html){
-  document.getElementById('modal-body').innerHTML = html;
-  document.getElementById('modal-overlay').style.display = 'flex';
+  document.getElementById('modal-body').innerHTML=html;
+  document.getElementById('modal-overlay').style.display='flex';
 }
-
-function closeModal(e){
-  document.getElementById('modal-overlay').style.display = 'none';
-}
-
+function closeModal(e){document.getElementById('modal-overlay').style.display='none';}
 function navTo(pId){
   document.querySelectorAll('.page').forEach(p=>p.style.display='none');
   document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
-  document.getElementById('page-'+pId).style.display = 'block';
-  const btnIdx = {dash:0,duty:1,maint:2,love:3,admin:4}[pId];
+  document.getElementById('page-'+pId).style.display='block';
+  const btnIdx={dash:0,duty:1,maint:2,love:3,admin:4}[pId];
   document.querySelectorAll('.nb')[btnIdx]?.classList.add('active');
   window.scrollTo(0,0);
 }
 
 function initAppSession(){
-  if(!window.session) return;
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('main-app').style.display = 'block';
-  document.getElementById('topbar-title').innerText = window.session.name;
+  if(!window.session)return;
+  document.getElementById('login-screen').style.display='none';
+  document.getElementById('main-app').style.display='block';
+  document.getElementById('topbar-title').innerText=window.session.name;
   if(window.session.isAdmin){
-    document.getElementById('admin-nav-btn').style.display = 'flex';
+    document.getElementById('admin-nav-btn').style.display='flex';
     navTo('admin');
-    setTimeout(()=>showToast('ברוך הבא, מנהל מערכת! 🔓'), 400);
-  } else {
-    document.getElementById('admin-nav-btn').style.display = 'none';
+    setTimeout(()=>showToast('ברוך הבא, מנהל מערכת! 🔓'),400);
+  }else{
+    document.getElementById('admin-nav-btn').style.display='none';
     navTo('dash');
-    setTimeout(()=>showToast(`שלום ${window.session.name} ✨`), 400);
+    setTimeout(()=>showToast(`שלום ${window.session.name} ✨`),400);
   }
   if(window._fbReady) runAppSync();
 }
 
 function isMyName(t){
-  if(!window.session || !t) return false;
+  if(!window.session||!t)return false;
   return t.trim().toLowerCase().includes(window.session.name.trim().toLowerCase());
 }
-
-function getCell(bk, si, di){ return rawDutyData[`${bk}_${si}_${di}`] || ""; }
-function getSub(bk, si, di){ return rawSubData[`${bk}_${si}_${di}`] || ""; }
+function getCell(bk,si,di){return rawDutyData[`${bk}_${si}_${di}`]||"";}
+function getSub(bk,si,di){return rawSubData[`${bk}_${si}_${di}`]||"";}
 
 function runAppSync(){
-  if(!window._fbReady || !window.session) return;
-  const fb = window._fb;
-
-  document.getElementById('dash-welcome').innerText = `יום נעים, ${window.session.name} ❤️`;
-
-  fb.sub('announcement', v=>{
-    document.getElementById('dash-announcement').innerText = v || "אין הודעות מערכת חדשות.";
-    document.getElementById('ad-ann').value = v || "";
+  if(!window._fbReady||!window.session)return;
+  const fb=window._fb;
+  document.getElementById('dash-welcome').innerText=`יום נעים, ${window.session.name} ❤️`;
+  fb.sub('announcement',v=>{
+    document.getElementById('dash-announcement').innerText=v||"אין הודעות מערכת חדשות.";
+    document.getElementById('ad-ann').value=v||"";
   });
-  fb.sub('users_count', v=>{
-    document.getElementById('st-users').innerText = v || "0";
-  });
-  fb.sub('maintenance', v=>{
-    const list = document.getElementById('maint-list'); if(!list) return;
-    let html = '', openCount = 0;
+  fb.sub('users_count',v=>{document.getElementById('st-users').innerText=v||"0";});
+  fb.sub('maintenance',v=>{
+    const list=document.getElementById('maint-list');if(!list)return;
+    let html='',openCount=0;
     if(v){
       Object.keys(v).reverse().forEach(k=>{
-        const item = v[k]; if(!item.resolved) openCount++;
-        html += `<div class="glass pc" style="flex-direction:column;align-items:stretch;gap:4px">
+        const item=v[k];if(!item.resolved)openCount++;
+        html+=`<div class="glass pc" style="flex-direction:column;align-items:stretch;gap:4px">
           <div style="display:flex;justify-content:space-between;align-items:center">
             <span class="ll">${item.desc}</span>
             <span style="font-size:11px;padding:3px 8px;border-radius:20px;background:${item.resolved?'var(--success)':'var(--danger)'};color:#fff;font-weight:900">${item.resolved?'טופל ✓':'בטיפול'}</span>
@@ -474,165 +391,143 @@ function runAppSync(){
             <span>📍 ${item.loc} · 🔥 ${item.urg}</span>
             <span>דווח ע"י: ${item.reporter}</span>
           </div>
-          ${window.session.isAdmin && !item.resolved
-            ? `<button class="btn" onclick="resolveMaint('${k}')" style="margin-top:8px;padding:6px;font-size:12px;background:var(--success)">סמן כטופל ✓</button>`
-            : ''}
+          ${window.session.isAdmin&&!item.resolved?`<button class="btn" onclick="resolveMaint('${k}')" style="margin-top:8px;padding:6px;font-size:12px;background:var(--success)">סמן כטופל ✓</button>`:''}
         </div>`;
       });
     }
-    list.innerHTML = html || '<div style="text-align:center;color:var(--dim);font-size:13px;padding:20px">אין תקלות מדווחות 🎉</div>';
-    document.getElementById('st-maint').innerText = openCount;
+    list.innerHTML=html||'<div style="text-align:center;color:var(--dim);font-size:13px;padding:20px">אין תקלות מדווחות 🎉</div>';
+    document.getElementById('st-maint').innerText=openCount;
   });
-
-  fb.sub('love', v=>{
-    const list = document.getElementById('love-list'); if(!list) return;
-    let html = '';
+  fb.sub('love',v=>{
+    const list=document.getElementById('love-list');if(!list)return;
+    let html='';
     if(v){
       Object.values(v).reverse().forEach(item=>{
-        html += `<div class="glass pc" style="flex-direction:column;align-items:stretch;gap:4px;border-right:4px solid #ec4899">
+        html+=`<div class="glass pc" style="flex-direction:column;align-items:stretch;gap:4px;border-right:4px solid #ec4899">
           <div style="font-weight:800;font-size:14px;color:#f472b6">לכבוד: ${item.to}</div>
           <div style="font-size:13px;line-height:1.4;margin:2px 0 6px">"${item.msg}"</div>
           <div style="text-align:left;font-size:11px;color:var(--dim)">מאת: ${item.from}</div>
         </div>`;
       });
     }
-    list.innerHTML = html || '<div style="text-align:center;color:var(--dim);font-size:13px;padding:20px">קיר הפירגונים ריק, תהיי הראשונה לפרגן! ✨</div>';
+    list.innerHTML=html||'<div style="text-align:center;color:var(--dim);font-size:13px;padding:20px">קיר הפירגונים ריק, תהיי הראשונה לפרגן! ✨</div>';
   });
-
-  fb.sub('duties', v=>{
-    rawDutyData = v || {};
+  fb.sub('duties',v=>{
+    rawDutyData=v||{};
     renderDutyTables();
     renderMyPersonalDuties();
   });
-
-  fb.sub('substitutions', v=>{
-    rawSubData = v || {};
+  fb.sub('substitutions',v=>{
+    rawSubData=v||{};
     renderDutyTables();
     renderMyPersonalDuties();
   });
 }
 
-function cellDisplayHTML(bk, si, di){
-  const v = getCell(bk, si, di);
-  const sub = getSub(bk, si, di);
+function cellHTML(bk,si,di){
+  const v=getCell(bk,si,di);
+  const sub=getSub(bk,si,di);
   if(!v) return `<span style="color:var(--dim);font-weight:normal;font-size:11px">+</span>`;
   if(sub) return `${v}<br/><span class="sub-badge">החלפה: ${sub}</span>`;
   return v;
 }
 
 function renderDutyTables(){
-  const container = document.getElementById('duty-tables-container'); if(!container) return;
-  let html = '';
+  const container=document.getElementById('duty-tables-container');if(!container)return;
+  let html='';
   SCHEDULE.breaks.forEach(bk=>{
-    html += `<div class="glass" style="padding:14px;margin-bottom:14px">
+    html+=`<div class="glass" style="padding:14px;margin-bottom:14px">
       <div style="font-size:14px;font-weight:900;margin-bottom:8px;color:#818cf8">⏱️ ${bk.label}</div>
-      <div class="table-wrapper">
-        <table class="duty-table">
-          <thead><tr>
-            <th style="position:sticky;right:0;z-index:3;background:rgba(26,30,58,0.9)">תחנת שמירה</th>
-            <th>יום א'</th><th>יום ב'</th><th>יום ג'</th><th>יום ד'</th><th>יום ה'</th>
-          </tr></thead>
-          <tbody>`;
+      <div class="table-wrapper"><table class="duty-table">
+        <thead><tr>
+          <th style="position:sticky;right:0;z-index:3;background:#1a1e3a">תחנת שמירה</th>
+          <th>יום א'</th><th>יום ב'</th><th>יום ג'</th><th>יום ד'</th><th>יום ה'</th>
+        </tr></thead><tbody>`;
     SCHEDULE.stations.forEach((st,si)=>{
-      html += `<tr><td class="sc">${st}</td>`;
+      html+=`<tr><td class="sc">${st}</td>`;
       [0,1,2,3,4].forEach(di=>{
-        const v = getCell(bk.id, si, di);
-        const isMe = isMyName(v);
-        const cellKey = `'${bk.id}',${si},${di}`;
-        html += `<td class="${isMe?'mc':di===tc?'tc':''}"
-          onclick="handleCellClick(${cellKey},'${v.replace(/'/g,"&#39;")}')"
-          style="cursor:pointer">${cellDisplayHTML(bk.id, si, di)}</td>`;
+        const v=getCell(bk.id,si,di);
+        const isMe=isMyName(v);
+        html+=`<td class="${isMe?'mc':di===tc?'tc':''}"
+          onclick="handleCell('${bk.id}',${si},${di},'${v.replace(/'/g,"&#39;")}')"
+          style="cursor:pointer">${cellHTML(bk.id,si,di)}</td>`;
       });
-      html += `</tr>`;
+      html+=`</tr>`;
     });
-    html += `</tbody></table></div>
+    html+=`</tbody></table></div>
       <div style="font-size:11px;color:var(--dim);text-align:center;margin-top:8px">לחצי על תא בטבלה לעדכון או החלפה</div>
     </div>`;
   });
-  container.innerHTML = html;
+  container.innerHTML=html;
 }
 
-function handleCellClick(bk, si, di, cur){
-  if(!window.session) return;
-  const isMe = isMyName(cur);
+function handleCell(bk,si,di,cur){
+  if(!window.session)return;
   if(window.session.isAdmin){
-    openAdminEditModal(bk, si, di, cur);
-  } else if(isMe){
-    openSubstitutionModal(bk, si, di, cur);
+    openModal(`<div style="font-size:15px;font-weight:900;margin-bottom:14px;text-align:center">✏️ עריכת שיבוץ מנהל</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px;text-align:center">
+        ${SCHEDULE.breaks.find(b=>b.id===bk)?.label}<br/>
+        ${SCHEDULE.stations[si]} · יום ${SCHEDULE.days[di]}
+      </div>
+      <label class="lbl">שם המורה לשיבוץ</label>
+      <input id="ac-v" class="inp" value="${cur}" placeholder="הקלידי שם מורה..." style="margin-bottom:14px"/>
+      <button class="btn" onclick="saveACell('${bk}',${si},${di})" style="width:100%">שמירת שיבוץ ✓</button>`);
+  } else if(isMyName(cur)){
+    const sub=getSub(bk,si,di);
+    openModal(`<div style="font-size:15px;font-weight:900;margin-bottom:8px;text-align:center">🔄 מי מחליפה אותי?</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:14px;text-align:center">
+        ${SCHEDULE.breaks.find(b=>b.id===bk)?.label}<br/>
+        ${SCHEDULE.stations[si]} · יום ${SCHEDULE.days[di]}
+      </div>
+      ${sub?`<div style="background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.25);border-radius:12px;padding:10px;font-size:13px;font-weight:700;color:#f59e0b;text-align:center;margin-bottom:12px">כרגע מחליפה: ${sub}</div>`:''}
+      <label class="lbl">שם המחליפה</label>
+      <input id="sub-v" class="inp" value="${sub}" placeholder="שם המורה המחליפה..." style="margin-bottom:14px"/>
+      <div style="display:flex;gap:8px">
+        <button class="btn" onclick="saveSub('${bk}',${si},${di})" style="flex:1">שמירה ✓</button>
+        ${sub?`<button class="btn" onclick="clearSub('${bk}',${si},${di})" style="flex:1;background:var(--danger)">ביטול החלפה</button>`:''}
+      </div>`);
   } else {
-    const sub = getSub(bk, si, di);
-    const info = cur
-      ? (sub ? `${cur} (החלפה: ${sub})` : cur)
-      : 'פנוי';
+    const sub=getSub(bk,si,di);
+    const info=cur?(sub?`${cur} (החלפה: ${sub})`:cur):'פנוי';
     showToast(`תורנות של: ${info}`);
   }
 }
 
-function openAdminEditModal(bk, si, di, cur){
-  openModal(`<div style="font-size:15px;font-weight:900;margin-bottom:14px;text-align:center">✏️ עריכת שיבוץ מנהל</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:10px;text-align:center">
-      ${SCHEDULE.breaks.find(b=>b.id===bk)?.label}<br/>
-      ${SCHEDULE.stations[si]} · יום ${SCHEDULE.days[di]}
-    </div>
-    <label class="lbl">שם המורה לשיבוץ</label>
-    <input id="ac-v" class="inp" value="${cur}" placeholder="הקלידי שם מורה..." style="margin-bottom:14px"/>
-    <button class="btn" onclick="saveACell('${bk}',${si},${di})" style="width:100%">שמירת שיבוץ ✓</button>`);
+function saveACell(bk,si,di){
+  const val=document.getElementById('ac-v').value.trim();
+  if(!window._fbReady)return;
+  window._fb.write(`duties/${bk}_${si}_${di}`,val);
+  closeModal();showToast('הלוח עודכן בהצלחה! 📋');
 }
 
-function openSubstitutionModal(bk, si, di, cur){
-  const sub = getSub(bk, si, di);
-  openModal(`<div style="font-size:15px;font-weight:900;margin-bottom:8px;text-align:center">🔄 מי מחליפה אותי?</div>
-    <div style="font-size:12px;color:var(--muted);margin-bottom:14px;text-align:center">
-      ${SCHEDULE.breaks.find(b=>b.id===bk)?.label}<br/>
-      ${SCHEDULE.stations[si]} · יום ${SCHEDULE.days[di]}
-    </div>
-    ${sub ? `<div style="background:rgba(251,191,36,0.12);border:1px solid rgba(251,191,36,0.25);border-radius:12px;padding:10px;font-size:13px;font-weight:700;color:#f59e0b;text-align:center;margin-bottom:12px">כרגע מחליפה: ${sub}</div>` : ''}
-    <label class="lbl">שם המחליפה</label>
-    <input id="sub-v" class="inp" value="${sub}" placeholder="שם המורה המחליפה..." style="margin-bottom:14px"/>
-    <div style="display:flex;gap:8px">
-      <button class="btn" onclick="saveSub('${bk}',${si},${di})" style="flex:1">שמירה ✓</button>
-      ${sub ? `<button class="btn" onclick="clearSub('${bk}',${si},${di})" style="flex:1;background:var(--danger)">ביטול החלפה</button>` : ''}
-    </div>`);
+function saveSub(bk,si,di){
+  const val=document.getElementById('sub-v').value.trim();
+  if(!val){showToast('אנא הזיני שם מחליפה');return;}
+  if(!window._fbReady)return;
+  window._fb.write(`substitutions/${bk}_${si}_${di}`,val);
+  closeModal();showToast('החלפה נשמרה! 🔄');
 }
 
-function saveACell(bk, si, di){
-  const val = document.getElementById('ac-v').value.trim();
-  if(!window._fbReady) return;
-  window._fb.write(`duties/${bk}_${si}_${di}`, val);
-  closeModal();
-  showToast('הלוח עודכן בהצלחה! 📋');
-}
-
-function saveSub(bk, si, di){
-  const val = document.getElementById('sub-v').value.trim();
-  if(!val){ showToast('אנא הזיני שם מחליפה'); return; }
-  if(!window._fbReady) return;
-  window._fb.write(`substitutions/${bk}_${si}_${di}`, val);
-  closeModal();
-  showToast('החלפה נשמרה! 🔄');
-}
-
-function clearSub(bk, si, di){
-  if(!window._fbReady) return;
+function clearSub(bk,si,di){
+  if(!window._fbReady)return;
   window._fb.del(`substitutions/${bk}_${si}_${di}`);
-  closeModal();
-  showToast('החלפה בוטלה');
+  closeModal();showToast('החלפה בוטלה');
 }
 
 function renderMyPersonalDuties(){
-  const container = document.getElementById('dash-my-duties');
-  if(!container || !window.session) return;
-  let html = '';
+  const container=document.getElementById('dash-my-duties');
+  if(!container||!window.session)return;
+  let html='';
   SCHEDULE.breaks.forEach(bk=>{
     SCHEDULE.stations.forEach((st,si)=>{
       [0,1,2,3,4].forEach(di=>{
-        const v = getCell(bk.id, si, di);
-        if(v && v.toLowerCase().includes(window.session.name.toLowerCase())){
-          const sub = getSub(bk.id, si, di);
-          html += `<div class="glass pc" style="margin-bottom:8px;border-right:4px solid #6366f1">
+        const v=getCell(bk.id,si,di);
+        if(v&&v.toLowerCase().includes(window.session.name.toLowerCase())){
+          const sub=getSub(bk.id,si,di);
+          html+=`<div class="glass pc" style="margin-bottom:8px;border-right:4px solid #6366f1">
             <div>
               <div class="ll">יום ${SCHEDULE.days[di]} · ${bk.label.split(" (")[0]}
-                ${sub ? `<span class="sub-badge">החלפה: ${sub}</span>` : ''}
+                ${sub?`<span class="sub-badge">החלפה: ${sub}</span>`:''}
               </div>
               <div class="dl">📍 מיקום: ${st}</div>
             </div>
@@ -642,50 +537,59 @@ function renderMyPersonalDuties(){
       });
     });
   });
-  container.innerHTML = html || '<div class="glass" style="padding:14px;text-align:center;color:var(--dim);font-size:12px">אין לך תורנויות רשומות לשבוע זה! 🎉</div>';
+  container.innerHTML=html||'<div class="glass" style="padding:14px;text-align:center;color:var(--dim);font-size:12px">אין לך תורנויות רשומות לשבוע זה! 🎉</div>';
 }
 
 function submitMaintenance(){
-  const desc = document.getElementById('mn-desc').value.trim();
-  const loc  = document.getElementById('mn-loc').value.trim();
-  const urg  = document.getElementById('mn-urg').value;
-  if(!desc || !loc){ showToast('אנא מלאי את כל השדות'); return; }
-  if(!window._fbReady) return;
-  window._fb.add('maintenance', {desc, loc, urg, resolved:false, reporter: window.session?.name || 'צוות'});
-  document.getElementById('mn-desc').value = '';
-  document.getElementById('mn-loc').value = '';
+  const desc=document.getElementById('mn-desc').value.trim();
+  const loc=document.getElementById('mn-loc').value.trim();
+  const urg=document.getElementById('mn-urg').value;
+  if(!desc||!loc){showToast('אנא מלאי את כל השדות');return;}
+  if(!window._fbReady)return;
+  window._fb.add('maintenance',{desc,loc,urg,resolved:false,reporter:window.session?.name||'צוות'});
+  document.getElementById('mn-desc').value='';
+  document.getElementById('mn-loc').value='';
   showToast('הדיווח התקבל בהצלחה ויטופל בהקדם 🔧');
 }
 
 function resolveMaint(k){
-  if(!window._fbReady) return;
-  window._fb.patch(`maintenance/${k}`, {resolved:true});
+  if(!window._fbReady)return;
+  window._fb.patch(`maintenance/${k}`,{resolved:true});
   showToast('התקלה סומנה כטופלה! ✓');
 }
 
 function submitLove(){
-  const to  = document.getElementById('lv-to').value.trim();
-  const msg = document.getElementById('lv-msg').value.trim();
-  if(!to || !msg){ showToast('אנא מלאי את כל השדות'); return; }
-  if(!window._fbReady) return;
-  window._fb.add('love', {to, msg, from: window.session?.name || 'צוות'});
-  document.getElementById('lv-to').value = '';
-  document.getElementById('lv-msg').value = '';
+  const to=document.getElementById('lv-to').value.trim();
+  const msg=document.getElementById('lv-msg').value.trim();
+  if(!to||!msg){showToast('אנא מלאי את כל השדות');return;}
+  if(!window._fbReady)return;
+  window._fb.add('love',{to,msg,from:window.session?.name||'צוות'});
+  document.getElementById('lv-to').value='';
+  document.getElementById('lv-msg').value='';
   showToast('הפירגון נשלח אל הקיר! 💖');
 }
 
 function saveAnnouncement(){
-  const msg = document.getElementById('ad-ann').value.trim();
-  if(!window._fbReady) return;
-  window._fb.write('announcement', msg);
+  const msg=document.getElementById('ad-ann').value.trim();
+  if(!window._fbReady)return;
+  window._fb.write('announcement',msg);
   showToast('ההודעה עודכנה! 📢');
 }
 
 function logout(){
   localStorage.removeItem('ort_session');
-  window.session = null;
-  window._signOut && window._signOut();
+  window.session=null;
+  if(window._auth) window._auth.signOut && window._auth.signOut();
   location.reload();
+}
+
+document.addEventListener("fbReady",()=>{
+  const saved=localStorage.getItem('ort_session');
+  if(saved){window.session=JSON.parse(saved);initAppSession();}
+});
+if(window._fbReady){
+  const saved=localStorage.getItem('ort_session');
+  if(saved){window.session=JSON.parse(saved);initAppSession();}
 }
 </script>
 </body>
