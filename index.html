@@ -8,62 +8,13 @@
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getDatabase,ref,onValue,set,update,push,remove } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
-
-const firebaseConfig={
-  apiKey:"AIzaSyC0pLjmmY7qLmvWkPZ86V1XLwFxLkcD9Vg",
-  authDomain:"ortnalotem.firebaseapp.com",
-  databaseURL:"https://ortnalotem-default-rtdb.firebaseio.com",
-  projectId:"ortnalotem",
-  storageBucket:"ortnalotem.firebasestorage.app",
-  messagingSenderId:"399453406184",
-  appId:"1:399453406184:web:0a7d8fbaf6ca8786d3da5d",
-  measurementId:"G-F4N2FJP0D9"
-};
-
-const app=initializeApp(firebaseConfig);
-const db=getDatabase(app);
-const auth=getAuth(app);
-const provider=new GoogleAuthProvider();
-
-// הגדרת הדומיין הארגוני המורשה לכניסת מנהלים - שניתן לשנות פה
-const ALLOWED_ADMIN_DOMAIN = "ort.org.il"; 
-
-window._fb={
-  db,ref,onValue,set,update,push,remove,
-  write:(p,v)=>set(ref(db,p),v),
-  patch:(p,v)=>update(ref(db,p),v),
-  sub:(p,cb)=>onValue(ref(db,p),s=>cb(s.val())),
-  add:(p,v)=>push(ref(db,p),v),
-  del:(p)=>remove(ref(db,p))
-};
-
-window._auth = { auth, provider, signOut };
-window._fbReady=true;
-document.dispatchEvent(new Event("fbReady"));
-
-// האזנה למצב החיבור של גוגל
-onAuthStateChanged(auth, (user) => {
-  if (user) {
-    const email = user.email || "";
-    // בדיקה האם המשתמש שייך לדומיין הארגוני המורשה
-    const isAdminUser = email.endsWith("@" + ALLOWED_ADMIN_DOMAIN);
-    
-    window.session = {
-      name: user.displayName || "משתמש צוות",
-      email: email,
-      isAdmin: isAdminUser
-    };
-    
-    localStorage.setItem('ort_session', JSON.stringify(window.session));
-    initAppSession();
-  } else {
-    window.session = null;
-    localStorage.removeItem('ort_session');
-    document.getElementById('main-app').style.display = 'none';
-    document.getElementById('login-screen').style.display = 'flex';
-  }
-});
+const firebaseConfig={apiKey:"AIzaSyC0pLjmmY7qLmvWkPZ86V1XLwFxLkcD9Vg",authDomain:"ortnalotem.firebaseapp.com",databaseURL:"https://ortnalotem-default-rtdb.firebaseio.com",projectId:"ortnalotem",storageBucket:"ortnalotem.firebasestorage.app",messagingSenderId:"399453406184",appId:"1:399453406184:web:0a7d8fbaf6ca8786d3da5d",measurementId:"G-F4N2FJP0D9"};
+const app=initializeApp(firebaseConfig);const db=getDatabase(app);
+window._fb={db,ref,onValue,set,update,push,remove,
+write:(p,v)=>set(ref(db,p),v),patch:(p,v)=>update(ref(db,p),v),
+sub:(p,cb)=>onValue(ref(db,p),s=>cb(s.val())),
+add:(p,v)=>push(ref(db,p),v),del:(p)=>remove(ref(db,p))};
+window._fbReady=true;document.dispatchEvent(new Event("fbReady"));
 </script>
 <style>
 :root{
@@ -134,8 +85,6 @@ body{margin:0;background:var(--bg);color:var(--text);direction:rtl;text-align:ri
 #modal-overlay{display:none;position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);z-index:99999;justify-content:center;align-items:center;padding:20px}
 #modal-card{width:100%;max-width:360px;animation:modalIn 0.25s cubic-bezier(0.34,1.56,0.64,1)}
 #toast{display:none;position:fixed;top:24px;left:50%;transform:translateX(-50%);background:rgba(21,25,50,0.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid #6366f1;border-radius:40px;padding:10px 22px;font-size:13px;font-weight:800;box-shadow:0 10px 25px rgba(0,0,0,0.3);z-index:999999;animation:toastIn 0.3s ease,toastOut 0.3s ease 2.7s forwards;white-space:nowrap}
-.google-btn {background:#ffffff;color:#1f2937;border:1px solid #e5e7eb;box-shadow:0 2px 4px rgba(0,0,0,0.05);font-weight:700;gap:10px}
-.google-btn img {width:20px;height:20px}
 @keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
 @keyframes fadeUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
 @keyframes modalIn{from{opacity:0;transform:scale(0.9) translateY(10px)}to{opacity:1;transform:scale(1) translateY(0)}}
@@ -159,15 +108,15 @@ body{margin:0;background:var(--bg);color:var(--text);direction:rtl;text-align:ri
 <img src="https://upload.wikimedia.org/wikipedia/he/thumb/4/4f/ORT_Israel_logo.svg/320px-ORT_Israel_logo.svg.png" style="max-width:100%;max-height:100%;object-fit:contain"/>
 </div>
 <h1 style="font-size:24px;font-weight:900;margin:0 0 4px;line-height:1.2">אורט רבין</h1>
-<div style="font-size:13px;color:#6366f1;font-weight:700">אנחנו רואים אותך 💙</div>
+<div style="font-size:13px;color:#6366f1;font-weight:700">כניסה מאובטחת לצוות 🔐</div>
 </div>
 <div class="glass" style="padding:24px">
 <div id="ls-init">
-<div style="font-size:17px;font-weight:900;margin-bottom:20px;text-align:center">👋 שלום! כניסת צוות ומנהלים</div>
-<button class="btn google-btn" onclick="loginWithGoogle()" style="width:100%;padding:15px 0">
-  <img src="https://unpkg.com/logos@1.0.1/logos/google-icon.svg" alt="Google"/>
-  התחברות מאובטחת עם Google
-</button>
+<div style="font-size:16px;font-weight:900;margin-bottom:16px;text-align:center">הזדהות באמצעות מייל ארגוני</div>
+<div style="margin-bottom:12px"><label class="lbl">שם מלא</label><input id="li-name" class="inp" placeholder="שמך הפרטי והמשפחתי..."/></div>
+<div style="margin-bottom:12px"><label class="lbl">מייל ארגוני של בית הספר</label><input id="li-email" type="email" class="inp" placeholder="name@madaimna.ort.org.il" style="direction:ltr;text-align:left"/></div>
+<div style="margin-bottom:20px"><label class="lbl">קוד סודי</label><input id="li-pass" type="password" class="inp" placeholder="הקלידי קוד גישה..."/></div>
+<button class="btn" onclick="tryLogin()" style="width:100%;padding:15px 0">אימות וכניסה למערכת ←</button>
 <div id="li-err" style="display:none;background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.2);border-radius:12px;padding:12px;font-size:13px;color:#ef4444;margin-top:14px;text-align:center;font-weight:700"></div>
 </div>
 </div>
@@ -202,7 +151,7 @@ body{margin:0;background:var(--bg);color:var(--text);direction:rtl;text-align:ri
 </div>
 <div id="page-maint" class="page">
 <div class="page-title"><span>🔧</span> דיווח תחזוקה</div>
-<div class="p-subtitle">דיווח ומעקב אחר תקלות בביה"ס (אב הבית: קוסטה | טכנאי: אורי)</div>
+<div class="p-subtitle">דיווח ומעקב אחר תקלות (אב הבית: קוסטה | טכנאי מחשבים: אורי)</div>
 <div class="glass">
 <div style="font-size:15px;font-weight:900;margin-bottom:12px">🛠️ דיווח על תקלה חדשה</div>
 <div style="margin-bottom:12px"><label class="lbl">תיאור התקלה</label><input id="mn-desc" class="inp" placeholder="מה התקלה?"/></div>
@@ -222,4 +171,267 @@ body{margin:0;background:var(--bg);color:var(--text);direction:rtl;text-align:ri
 <div style="font-size:15px;font-weight:900;margin-bottom:12px">💌 כתיבת פירגון חדש</div>
 <div style="margin-bottom:12px"><label class="lbl">לכבוד מי הפירגון?</label><input id="lv-to" class="inp" placeholder="שם העמית/ה..."/></div>
 <div style="margin-bottom:14px"><label class="lbl">מה תרצי לכתוב?</label><textarea id="lv-msg" class="inp" rows="3" placeholder="מילה טובה..."></textarea></div>
-<button class="btn" onclick="submitLove()" style="width:100%;background:linear-gradient(135deg,#ec4899 0%,
+<button class="btn" onclick="submitLove()" style="width:100%;background:linear-gradient(135deg,#ec4899 0%,#f43f5e 100%)">שליחת פירגון חם 💖</button>
+</div>
+<div style="font-size:14px;font-weight:800;margin:16px 4px 10px">✨ קיר התודה של החט"ב</div>
+<div id="love-list"></div>
+</div>
+<div id="page-admin" class="page">
+<div class="page-title"><span>⚙️</span> ניהול מערכת</div>
+<div class="p-subtitle">הגדרות מתקדמות ולוחות זמנים</div>
+<div class="glass">
+<div style="font-size:15px;font-weight:900;margin-bottom:12px">📢 עדכון הודעת המערכת</div>
+<div style="margin-bottom:12px"><input id="ad-ann" class="inp" placeholder="הקלידי הודעה חדשה למסך הבית..."/></div>
+<button class="btn" onclick="saveAnnouncement()" style="width:100%;padding:12px 0">עדכון הודעה ✓</button>
+</div>
+<div class="glass" style="padding:16px">
+<div style="font-size:14px;font-weight:800;margin-bottom:10px;color:#ef4444">⚠️ אזור מנהלים מוגן</div>
+<p style="margin:0 0 14px;font-size:12px;color:var(--muted);line-height:1.4">עריכת לוח התורנויות מתבצעת ישירות מטאב "לוח תורנויות" על ידי לחיצה על התאים בטבלה.</p>
+<button class="btn" onclick="logout()" style="width:100%;background:var(--danger)">🚪 התנתקות מהמערכת</button>
+</div>
+</div>
+<div id="bottomnav">
+<button class="nb active" onclick="navTo('dash')"><span>🏠</span>בית</button>
+<button class="nb" onclick="navTo('duty')"><span>📋</span>תורנות</button>
+<button class="nb" onclick="navTo('maint')"><span>🔧</span>תחזוקה</button>
+<button class="nb" onclick="navTo('love')"><span>💖</span>פירגון</button>
+<button class="nb" id="admin-nav-btn" onclick="navTo('admin')" style="display:none"><span>⚙️</span>ניהול</button>
+</div>
+</div>
+<script>
+const SCHEDULE={
+days:["ראשון","שני","שלישי","רביעי","חמישי"],
+breaks:[
+{id:"b1",label:"הפסקה ראשונה (10:00 - 10:15)"},
+{id:"b2",label:"הפסקה שנייה (11:55 - 12:15)"},
+{id:"b3",label:"הפסקה שלישית (13:50 - 14:05)"}
+],
+stations:["שער כניסה ראשי","חצר קדמית","חצר אחורית ומגרש","מסדרון שכבת ז'","מסדרון שכבת ח'","מסדרון שכבת ט'","קפיטריה ורחבת מדעים"]
+};
+let tc=new Date().getDay();let rawDutyData={};
+function toggleTheme(){
+document.body.classList.toggle('light');
+document.querySelector('#topbar button').innerText=document.body.classList.contains('light')?'🌙':'☀️';
+}
+function showToast(m){
+const t=document.getElementById('toast');t.innerText=m;t.style.display='block';
+setTimeout(()=>{t.style.display='none'},3000);
+}
+function openModal(html){
+document.getElementById('modal-body').innerHTML=html;
+document.getElementById('modal-overlay').style.display='flex';
+}
+function closeModal(e){document.getElementById('modal-overlay').style.display='none'}
+function navTo(pId){
+document.querySelectorAll('.page').forEach(p=>p.style.display='none');
+document.querySelectorAll('.nb').forEach(b=>b.classList.remove('active'));
+document.getElementById('page-'+pId).style.display='block';
+const btnIdx={dash:0,duty:1,maint:2,love:3,admin:4}[pId];
+document.querySelectorAll('.nb')[btnIdx]?.classList.add('active');
+window.scrollTo(0,0);
+}
+function tryLogin(){
+const n=document.getElementById('li-name').value.trim();
+const e=document.getElementById('li-email').value.trim().toLowerCase();
+const p=document.getElementById('li-pass').value.trim();
+const err=document.getElementById('li-err');
+if(!n){err.style.display='block';err.innerText='אנא הקלידי שם מלא';return;}
+if(!e||!e.endsWith('@madaimna.ort.org.il')){
+err.style.display='block';err.innerText='גישה חסומה! חובה להשתמש במייל ארגוני בית ספרי (madaimna.ort.org.il@)';
+return;
+}
+if(p==='0609'||p==='Ortna1'){
+err.style.display='none';
+window.session={name:n,email:e,isAdmin:(p==='Ortna1')};
+localStorage.setItem('ort_session',JSON.stringify(window.session));
+initAppSession();
+}else{
+err.style.display='block';err.innerText='קוד גישה שגוי!';
+}
+}
+function initAppSession(){
+if(!window.session)return;
+document.getElementById('login-screen').style.display='none';
+document.getElementById('main-app').style.display='block';
+document.getElementById('topbar-title').innerText=window.session.name;
+if(window.session.isAdmin){
+document.getElementById('admin-nav-btn').style.display='flex';
+navTo('admin');
+setTimeout(()=>showToast('ברוך הבא, מנהל מערכת! 🔓'),400);
+}else{
+document.getElementById('admin-nav-btn').style.display='none';
+navTo('dash');
+setTimeout(()=>showToast(`שלום ${window.session.name} ✨`),400);
+}
+if(window._fbReady) runAppSync();
+}
+function isMyName(t){
+if(!window.session||!t)return false;
+return t.trim().toLowerCase().includes(window.session.name.trim().toLowerCase());
+}
+function getCell(bk,si,di){return rawDutyData[`${bk}_${si}_${di}`]||"";}
+function runAppSync(){
+if(!window._fbReady||!window.session)return;const fb=window._fb;
+document.getElementById('dash-welcome').innerText=`יום נעים, ${window.session.name} ❤️`;
+fb.sub('announcement',v=>{
+document.getElementById('dash-announcement').innerText=v||"אין הודעות מערכת חדשות.";
+document.getElementById('ad-ann').value=v||"";
+});
+fb.sub('users_count',v=>{document.getElementById('st-users').innerText=v||"0";});
+fb.sub('maintenance',v=>{
+const list=document.getElementById('maint-list');if(!list)return;
+let html='',openCount=0;
+if(v){
+Object.keys(v).reverse().forEach(k=>{
+const item=v[k];if(!item.resolved)openCount++;
+html+=`<div class="glass pc" style="flex-direction:column;align-items:stretch;gap:4px">
+<div style="display:flex;justify-content:space-between;align-items:center">
+<span class="ll">${item.desc}</span>
+<span style="font-size:11px;padding:3px 8px;border-radius:20px;background:${item.resolved?'var(--success)':'var(--danger)'};color:#fff;font-weight:900">${item.resolved?'טופל ✓':'בטיפול'}</span>
+</div>
+<div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--muted)">
+<span>📍 ${item.loc} · 🔥 ${item.urg}</span>
+<span>דווח ע"י: ${item.reporter}</span>
+</div>
+${window.session.isAdmin&&!item.resolved?`<button class="btn" onclick="resolveMaint('${k}')" style="margin-top:8px;padding:6px;font-size:12px;background:var(--success)">סמן כטופל ✓</button>`:''}
+</div>`;
+});
+}
+list.innerHTML=html||'<div style="text-align:center;color:var(--dim);font-size:13px;padding:20px">אין תקלות מדווחות 🎉</div>';
+document.getElementById('st-maint').innerText=openCount;
+});
+fb.sub('love',v=>{
+const list=document.getElementById('love-list');if(!list)return;
+let html='';
+if(v){
+Object.values(v).reverse().forEach(item=>{
+html+=`<div class="glass pc" style="flex-direction:column;align-items:stretch;gap:4px;border-right:4px solid #ec4899">
+<div style="font-weight:800;font-size:14px;color:#f472b6">לכבוד: ${item.to}</div>
+<div style="font-size:13px;line-height:1.4;margin:2px 0 6px">"${item.msg}"</div>
+<div style="text-align:left;font-size:11px;color:var(--dim)">מאת: ${item.from}</div>
+</div>`;
+});
+}
+list.innerHTML=html||'<div style="text-align:center;color:var(--dim);font-size:13px;padding:20px">קיר הפירגונים ריק, תהיי הראשונה לפרגן! ✨</div>';
+});
+fb.sub('duties',v=>{
+rawDutyData=v||{};
+renderDutyTables();
+renderMyPersonalDuties();
+});
+}
+function renderDutyTables(){
+const container=document.getElementById('duty-tables-container');if(!container)return;
+let html='';
+SCHEDULE.breaks.forEach(bk=>{
+html+=`<div class="glass" style="padding:14px;margin-bottom:14px">
+<div style="font-size:14px;font-weight:900;margin-bottom:8px;color:#818cf8">⏱️ ${bk.label}</div>
+<div class="table-wrapper">
+<table class="duty-table">
+<thead>
+<tr>
+<th style="position:sticky;right:0;z-index:3;background:#1a1e3a">תחנת שמירה</th>
+<th>יום א'</th><th>יום ב'</th><th>יום ג'</th><th>יום ד'</th><th>יום ה'</th>
+</tr>
+</thead>
+<tbody>`;
+SCHEDULE.stations.forEach((st,si)=>{
+html+=`<tr>
+<td class="sc">${st}</td>`;
+[0,1,2,3,4].forEach(di=>{
+const v=getCell(bk.id,si,di);const isMe=isMyName(v);
+html+=`<td class="${isMe?'uc':di===tc?'tc':''}" onclick="adminEditCell('${bk.id}',${si},${di},'${v.replace(/'/g,"&#39;")}')" style="cursor:pointer">
+${v||`<span style="color:var(--dim);font-weight:normal;font-size:11px">+</span>`}
+</td>`;
+});
+html+=`</tr>`;
+});
+html+=`</tbody></table></div>
+<div style="font-size:11px;color:var(--dim);text-align:center;margin-top:8px">לחצי על תא בטבלה לעדכון או החלפה</div></div>`;
+});
+container.innerHTML=html;
+}
+function adminEditCell(bk,si,di,cur){
+if(!window.session)return;
+if(window.session.isAdmin){
+openModal(`<div style="font-size:15px;font-weight:900;margin-bottom:14px;text-align:center">✏️ עריכת שיבוץ מנהל</div>
+<div style="font-size:12px;color:var(--muted);margin-bottom:10px;text-align:center">${SCHEDULE.breaks.find(b=>b.id===bk)?.label}<br/>${SCHEDULE.stations[si]} · יום ${SCHEDULE.days[di]}</div>
+<label class="lbl">שם המורה לשיבוץ</label>
+<input id="ac-v" class="inp" value="${cur}" placeholder="הקלידי שם מורה..." style="margin-bottom:14px"/>
+<button class="btn" onclick="saveACell('${bk}',${si},${di})" style="width:100%">שמירת שיבוץ ✓</button>`);
+}else{
+showToast(`תורנות של: ${cur||'פנוי'}`);
+}
+}
+function saveACell(bk,si,di){
+const val=document.getElementById('ac-v').value.trim();
+if(!window._fbReady)return;
+window._fb.write(`duties/${bk}_${si}_${di}`,val);
+closeModal();
+showToast('הלוח עודכן בהצלחה! 📋');
+}
+function renderMyPersonalDuties(){
+const container=document.getElementById('dash-my-duties');if(!container||!window.session)return;
+let html='';
+SCHEDULE.breaks.forEach(bk=>{
+SCHEDULE.stations.forEach((st,si)=>{
+[0,1,2,3,4].forEach(di=>{
+const v=getCell(bk.id,si,di);
+if(v&&v.toLowerCase().includes(window.session.name.toLowerCase())){
+html+=`<div class="glass pc" style="margin-bottom:8px;border-right:4px solid #6366f1">
+<div>
+<div class="ll">יום ${SCHEDULE.days[di]} · ${bk.label.split(" (")[0]}</div>
+<div class="dl">📍 מיקום: ${st}</div>
+</div>
+<button class="btn" onclick="navTo('duty')" style="padding:6px 12px;font-size:12px">צפייה לוח 👁️</button>
+</div>`;
+}
+});
+});
+});
+container.innerHTML=html||'<div class="glass" style="padding:14px;text-align:center;color:var(--dim);font-size:12px">אין לך תורנויות רשומות לשבוע זה! 🎉</div>';
+}
+function submitMaintenance(){
+const desc=document.getElementById('mn-desc').value.trim();
+const loc=document.getElementById('mn-loc').value.trim();
+const urg=document.getElementById('mn-urg').value;
+if(!desc||!loc){showToast('אנא מלאי את כל השדות');return;}
+if(!window._fbReady)return;
+window._fb.add('maintenance',{desc,loc,urg,resolved:false,reporter:window.session?.name||'צוות'});
+document.getElementById('mn-desc').value='';document.getElementById('mn-loc').value='';
+showToast('הדיווח התקבל בהצלחה ויטופל בהקדם 🔧');
+}
+function resolveMaint(k){
+if(!window._fbReady)return;
+window._fb.patch(`maintenance/${k}`,{resolved:true});
+showToast('התקלה סומנה כטופלה! ✓');
+}
+function submitLove(){
+const to=document.getElementById('lv-to').value.trim();
+const msg=document.getElementById('lv-msg').value.trim();
+if(!to||!msg){showToast('אנא מלאי את כל השדות');return;}
+if(!window._fbReady)return;
+window._fb.add('love',{to,msg,from:window.session?.name||'צוות'});
+document.getElementById('lv-to').value='';document.getElementById('lv-msg').value='';
+showToast('הפירגון נשלח אל הקיר! 💖');
+}
+function saveAnnouncement(){
+const msg=document.getElementById('ad-ann').value.trim();
+if(!window._fbReady)return;
+window._fb.write('announcement',msg);
+showToast('ההודעה עודכנה! 📢');
+}
+function logout(){
+localStorage.removeItem('ort_session');window.session=null;location.reload();
+}
+document.addEventListener("fbReady",()=>{
+const saved=localStorage.getItem('ort_session');
+if(saved){window.session=JSON.parse(saved);initAppSession();}
+});
+if(window._fbReady){
+const saved=localStorage.getItem('ort_session');
+if(saved){window.session=JSON.parse(saved);initAppSession();}
+}
+</script>
+</body>
+</html>
